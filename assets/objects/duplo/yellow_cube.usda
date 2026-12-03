@@ -1,0 +1,158 @@
+#usda 1.0
+(
+    defaultPrim = "yellow_cube"
+    metersPerUnit = 1
+    kilogramsPerUnit = 1
+    upAxis = "Z"
+)
+
+def Xform "yellow_cube" (
+    prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+)
+{
+    bool physics:rigidBodyEnabled = 1
+    float physics:mass = 0.010000
+    vector3f physics:centerOfMass = (0.000000, 0.000000, 0.019200)
+    quatf xformOp:orient = (1, 0, 0, 0)
+    double3 xformOp:scale = (1, 1, 1)
+    double3 xformOp:translate = (0, 0, 0)
+    uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:orient", "xformOp:scale"]
+
+    def Material "Looks"
+    {
+        token outputs:surface.connect = </yellow_cube/Looks/Preview.outputs:surface>
+        def Shader "Preview"
+        {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (1.0000, 0.4706, 0.0000)
+            float inputs:roughness = 0.4
+            float inputs:metallic = 0
+            token outputs:surface
+        }
+    }
+
+    def Cube "brick_0" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMaterialAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:scale = (0.015850, 0.015850, 0.009600)
+        double3 xformOp:translate = (0.000000, 0.000000, 0.009600)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        bool physics:collisionEnabled = 1
+        float physics:contactOffset = 0.002
+        float physics:restOffset = 0
+        float physics:staticFriction = 0.500
+        float physics:dynamicFriction = 0.400
+        float physics:restitution = 0
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_0_0"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (-0.008000, -0.008000, 0.021450)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_0_1"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (-0.008000, 0.008000, 0.021450)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_0_2"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (0.008000, -0.008000, 0.021450)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_0_3"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (0.008000, 0.008000, 0.021450)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cube "brick_1" (
+        prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMaterialAPI"]
+    )
+    {
+        double size = 2
+        double3 xformOp:scale = (0.015850, 0.015850, 0.009600)
+        double3 xformOp:translate = (0.000000, 0.000000, 0.028800)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:scale"]
+        bool physics:collisionEnabled = 1
+        float physics:contactOffset = 0.002
+        float physics:restOffset = 0
+        float physics:staticFriction = 0.500
+        float physics:dynamicFriction = 0.400
+        float physics:restitution = 0
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_1_0"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (-0.008000, -0.008000, 0.040650)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_1_1"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (-0.008000, 0.008000, 0.040650)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_1_2"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (0.008000, -0.008000, 0.040650)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+    def Cylinder "stud_1_3"
+    {
+        token axis = "Z"
+        double height = 0.004500
+        double radius = 0.004700
+        double3 xformOp:translate = (0.008000, 0.008000, 0.040650)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+        color3f[] primvars:displayColor = [(1.0000, 0.4706, 0.0000)]
+        rel material:binding = </yellow_cube/Looks>
+    }
+
+}
