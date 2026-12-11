@@ -1,9 +1,13 @@
 """Front-camera pose relative to the USD ``Robot/base`` link. No Isaac imports.
 
-``correction_camera_updated.json`` stores ``T_camera_from_base_mm``: a
+``correction_camera_raised.json`` stores ``T_camera_from_base_mm``: a
 column-vector transform from the calibration base into the OpenCV optical
 frame (X right, Y down, Z forward), translation in millimetres. The inverse
 is the camera pose in that calibration base, in metres.
+
+The matrix is the desk-fixed front camera with the robot base raised
+``base_lift_mm`` on a spacer: the on-desk calibration right-multiplied by
+``Trans(0, 0, base_lift_mm)``. ``base_lift_mm`` equals ``table_geom.BASE_LIFT``.
 
 The calibration base is ``base_link`` in the official ``so101_new_calib.urdf``
 identified by the JSON's URDF hash. It has a different origin and XY axes
@@ -30,12 +34,12 @@ from pathlib import Path
 
 from leisaac.utils.constant import ASSETS_ROOT
 
-FRONT_CALIB_PATH = Path(ASSETS_ROOT) / "cameras" / "correction_camera_updated.json"
+FRONT_CALIB_PATH = Path(ASSETS_ROOT) / "cameras" / "correction_camera_raised.json"
 FRONT_WIDTH = 1280
 FRONT_HEIGHT = 720
 FRONT_K_NEW = (640.0, 0.0, 640.0, 0.0, 640.0, 360.0, 0.0, 0.0, 1.0)
 FRONT_CLIP = (0.01, 10.0)
-# OpenCV fisheye K, D from correction_camera_updated.json.
+# OpenCV fisheye K, D from correction_camera_raised.json.
 FRONT_FISHEYE_K = (
     597.2418129518127,
     0.0,

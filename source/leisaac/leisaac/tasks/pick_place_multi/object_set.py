@@ -72,12 +72,21 @@ ZONE_SLOTS = (
     (0.0581, -0.1597),  # -70 deg
 )
 
-# Fixed 0-1 RGB values for the four Cube-task objects (written directly to PreviewSurface).
+# Fixed 0-1 linear RGB values for the four Cube-task objects (written directly to
+# UsdPreviewSurface diffuseColor), matched to the real Duplo bricks while keeping
+# the original object/asset names so recorded demos and layouts stay valid:
+#   yellow_cube  (2x2 stacked)  -> peach / coral orange
+#   blue_step    (2-brick step) -> pastel mint / light teal
+#   green_bridge (3-brick arch) -> warm pastel yellow
+#   black_diag   (2-brick diag) -> charcoal black
 COLOR_SRGB = {
-    "yellow": (255 / 255, 120 / 255, 0 / 255),
-    "blue": (35 / 255, 175 / 255, 190 / 255),
-    "green": (20 / 255, 165 / 255, 65 / 255),
-    "black": (25 / 255, 30 / 255, 35 / 255),
+    "orange": (1.0000, 0.3800, 0.1900),
+    "mint": (0.2500, 0.6100, 0.5800),
+    "yellow": (1.0000, 0.5700, 0.1500),
+    "black": (0.0650, 0.0620, 0.0720),
+    # Legacy aliases for the object slots.
+    "blue": (0.2500, 0.6100, 0.5800),
+    "green": (1.0000, 0.5700, 0.1500),
 }
 
 
@@ -109,7 +118,7 @@ class DuploObject:
     friction: tuple[float, float] = (FRICTION_STATIC, FRICTION_DYNAMIC)
     shape_symmetry_deg: float = 90.0
     grasp_axes: tuple[GraspAxis, ...] = ()
-    nl_name: str = ""
+    nl_name: str = ""  # spoken appearance; ``name`` is the asset id and is not the color
     slot: int = 0
 
     @property
@@ -200,32 +209,32 @@ def _default_objects() -> list[DuploObject]:
         DuploObject(
             slot=0,
             name="yellow_cube",
-            color_name="yellow",
-            color_rgb=COLOR_SRGB["yellow"],
+            color_name="orange",
+            color_rgb=COLOR_SRGB["orange"],
             bricks=((0.0, 0.0, 0), (0.0, 0.0, 1)),
             shape_symmetry_deg=90.0,
             grasp_axes=_axes_xy(body2),
-            nl_name="yellow cube",
+            nl_name="coral orange cube",
         ),
         DuploObject(
             slot=1,
             name="blue_step",
-            color_name="blue",
-            color_rgb=COLOR_SRGB["blue"],
+            color_name="mint",
+            color_rgb=COLOR_SRGB["mint"],
             bricks=((-pitch * 0.5, 0.0, 0), (pitch * 0.5, 0.0, 1)),
             shape_symmetry_deg=360.0,
             grasp_axes=(GraspAxis((0.0, 0.0), 90.0, (0.0, body2)),),
-            nl_name="blue step",
+            nl_name="mint step",
         ),
         DuploObject(
             slot=2,
             name="green_bridge",
-            color_name="green",
-            color_rgb=COLOR_SRGB["green"],
+            color_name="yellow",
+            color_rgb=COLOR_SRGB["yellow"],
             bricks=((-pitch, 0.0, 0), (pitch, 0.0, 0), (0.0, 0.0, 1)),
             shape_symmetry_deg=180.0,
             grasp_axes=(GraspAxis((0.0, 0.0), 90.0, (0.0, body2)),),
-            nl_name="green bridge",
+            nl_name="yellow bridge",
         ),
         DuploObject(
             slot=3,
@@ -238,7 +247,7 @@ def _default_objects() -> list[DuploObject]:
                 GraspAxis((pitch * 0.5, pitch * 0.5), 0.0, (body1, body2)),
                 GraspAxis((pitch * 0.5, pitch * 0.5), 90.0, (body1, body2)),
             ),
-            nl_name="black diagonal",
+            nl_name="charcoal diagonal",
         ),
     ]
 
@@ -252,10 +261,10 @@ SPARSE_TARGET_POOL: tuple[int, ...] = (0, 1, 2)
 FULL_TARGET_POOL: tuple[int, ...] = (0, 1, 2, 3)
 
 BUILD_INSTRUCTIONS = {
-    "yellow_cube": "Stack two yellow 2x2 bricks. Align all four studs.",
-    "blue_step": "Put one blue 2x2 on the table. Offset the second blue 2x2 by one stud (16 mm) along the long axis and stack it.",
-    "green_bridge": "Place two green 2x2 bricks 32 mm apart (one stud gap). Span them with a third green 2x2 on top.",
-    "black_diag": "Put one black 2x2 on the table. Stack the second black 2x2 shifted one stud along both x and y (diagonal).",
+    "yellow_cube": "Stack two coral-orange 2x2 bricks. Align all four studs.",
+    "blue_step": "Put one mint 2x2 on the table. Offset the second mint 2x2 by one stud (16 mm) along the long axis and stack it.",
+    "green_bridge": "Place two warm-yellow 2x2 bricks 32 mm apart (one stud gap). Span them with a third warm-yellow 2x2 on top.",
+    "black_diag": "Put one charcoal 2x2 on the table. Stack the second charcoal 2x2 shifted one stud along both x and y (diagonal).",
 }
 
 

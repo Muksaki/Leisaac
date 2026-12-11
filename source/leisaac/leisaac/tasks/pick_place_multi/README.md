@@ -9,11 +9,14 @@ inside the 10×10 cm red-outlined target zone.
 Robot-base frame: origin at the SO-101 `base` link, **+z up**. At
 `shoulder_pan = 0` the arm hangs along **−y**, and that direction is into the
 table. The table edge follows the rear edge of the base (max y) and runs
-along **x**; **+x** is front-camera image left. The table top is aligned
-with the base's lowest support face (base-frame z = 0.03008 m).
-All layout JSON coordinates use this frame.
+along **x**; **+x** is front-camera image left. The base is raised on a
+spacer: its lowest support face (base-frame z = 0.03008 m) is 40.08 mm above
+the table top, so the table top is at base-frame z = −0.01 m, as in every
+recorded teleop demo. All layout JSON coordinates use this frame.
 
-The nominal front camera pose comes from `assets/cameras/correction_camera_updated.json`.
+The nominal front camera pose comes from `assets/cameras/correction_camera_raised.json`:
+`correction_camera_updated.json` (calibrated with the base on the desk)
+re-expressed for the raised base, with the desk-fixed camera unchanged.
 `front_camera.py` inverts the calibration matrix and maps the official URDF
 `base_link` into the USD `Robot/base`, including the offset between their origins.
 Camera pose randomization, when enabled, is applied around this nominal pose.

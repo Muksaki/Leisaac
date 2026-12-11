@@ -41,9 +41,8 @@ JOINT_NAMES = (
 )
 ARM_JOINTS = JOINT_NAMES[:5]
 
-# URDF_deg = LeRobot_deg + bias, from joint_offsets_deg in
-# assets/cameras/correction_camera_updated.json. The wrist_roll value comes from
-# matching the wrist-camera claw silhouettes; the hand-eye fit had absorbed it as Rz(-bias).
+# URDF_deg = LeRobot_deg + bias, matching joint_offsets_deg in
+# assets/cameras/correction_camera_raised.json (including wrist_roll = -90.0).
 JOINT_BIAS_DEG = {
     "shoulder_pan": -5.405120089836143,
     "shoulder_lift": -4.211568620219837,
@@ -105,7 +104,7 @@ WRIST_CLIP = (0.005, 10.0)
 # The hand-eye fit used wrist_roll bias 0, so it absorbed Rz(bias) about gripper_link +Z.
 WRIST_HANDEYE_ROLL_CORRECTION_DEG = -JOINT_BIAS_DEG["wrist_roll"]
 
-FRONT_EXTRINSIC_NAME = "correction_camera_updated.json"
+FRONT_EXTRINSIC_NAME = "correction_camera_raised.json"
 WRIST_EXTRINSIC_NAME = "handeye.json"
 FRONT_POSE_KEY = "T_base_from_camera"
 WRIST_POSE_KEY = "T_gripper_from_wristcam"
@@ -390,7 +389,13 @@ def _mat_to_quat_wxyz(rotation: np.ndarray) -> tuple[float, float, float, float]
 
 
 def calibration_paths(directory: str | Path | None = None) -> tuple[Path, Path] | None:
-    """Return (front_json, wrist_json) if both files are present."""
+    """Return (front_json, wrist_json) if both files are present.
+
+    Optional lookup for lift-cube ``apply_real_cameras``. PickPlaceMulti does not
+    call this; it loads ``assets/cameras/correction_camera_raised.json`` directly.
+    Search order is ``directory``, ``SO101_REAL_CAMERA_DIR``, the
+    ``SO101_FRONT_EXTRINSIC`` / ``SO101_WRIST_EXTRINSIC`` pair, then ``/calibration``.
+    """
     import os
 
     candidates: list[Path] = []
@@ -403,12 +408,7 @@ def calibration_paths(directory: str | Path | None = None) -> tuple[Path, Path] 
     wrist_env = os.environ.get("SO101_WRIST_EXTRINSIC")
     if front_env and wrist_env and Path(front_env).is_file() and Path(wrist_env).is_file():
         return Path(front_env), Path(wrist_env)
-    candidates.extend(
-        [
-            Path("/data/ytzheng/code_lerobto/calibration"),
-            Path("/calibration"),
-        ]
-    )
+    candidates.append(Path("/calibration"))
     for folder in candidates:
         front = folder / FRONT_EXTRINSIC_NAME
         wrist = folder / WRIST_EXTRINSIC_NAME

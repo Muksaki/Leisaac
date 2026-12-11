@@ -34,7 +34,8 @@
 
 相机
     默认使用任务里的真机标定相机：front 为 1280x720 鱼眼（外参与鱼眼内参来自
-    assets/cameras/correction_camera_updated.json，对应真机原始画面，不去畸变）；wrist
+    assets/cameras/correction_camera_raised.json，即底座垫高后的外参，对应真机原始画面，
+    不去畸变）；wrist
     为 640x480 去畸变针孔（assets/cameras/handeye.json，K_new）。
     --calibration PATH
         可选。lerobot-rl-stu/calibration/camera.json 格式的针孔相机，覆盖 front（以及写了

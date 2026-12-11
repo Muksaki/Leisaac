@@ -1,8 +1,8 @@
 """Four-object cube task layered on a PickPlaceMulti reset.
 
-The stacked yellow cube (slot 0) is the only target. The three remaining
-assemblies (blue_step, green_bridge, black_diag) are distractors with fixed
-colours baked into their USD assets.
+Slot 0 (asset ``yellow_cube``, coral orange) is the only target. The three
+remaining assemblies (``blue_step``, ``green_bridge``, ``black_diag``) are
+distractors. Asset names are library ids and are not the rendered colours.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from leisaac.tasks.pick_place_multi.mdp.events import table_top_z
 from leisaac.tasks.pick_place_multi.object_set import OBJECT_NAMES, ZONE_SIZE, ZONE_SLOTS
 
 CUBE_SLOT = 0
-TASK_TEXT = "Pick up the yellow cube and place it in the target zone."
+TASK_TEXT = "Pick up the coral orange cube and place it in the target zone."
 
 # (asset name, dx, dy, size x, size y). 2 mm wide, lying on the table, on the 10 cm boundary.
 _HALF = ZONE_SIZE * 0.5

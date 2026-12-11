@@ -619,3 +619,18 @@ def randomize_object_hsv(
                 attr.Set(Gf.Vec3f(float(r), float(g), float(b)))
             except Exception:
                 continue
+
+
+def disable_rtx_auto_exposure(env: ManagerBasedRLEnv, env_ids: torch.Tensor) -> None:
+    """Disable RTX histogram auto-exposure so frame brightness stays fixed.
+
+    Keeps background brightness stable as the arm moves into frame (matching the
+    real cameras, both with AE off) and prevents auto-exposure from cancelling
+    ``randomize_light`` intensity changes.
+    """
+    del env, env_ids
+    try:
+        import carb
+    except ImportError:
+        return
+    carb.settings.get_settings().set_bool("/rtx/post/histogram/enabled", False)

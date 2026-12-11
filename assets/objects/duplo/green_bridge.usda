@@ -24,7 +24,7 @@ def Xform "green_bridge" (
         def Shader "Preview"
         {
             uniform token info:id = "UsdPreviewSurface"
-            color3f inputs:diffuseColor = (0.0784, 0.6471, 0.2549)
+            color3f inputs:diffuseColor = (1.0000, 0.5700, 0.1500)
             float inputs:roughness = 0.4
             float inputs:metallic = 0
             token outputs:surface
@@ -45,7 +45,7 @@ def Xform "green_bridge" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -56,7 +56,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.024000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -67,7 +67,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.024000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -78,7 +78,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.008000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -89,7 +89,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.008000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -107,7 +107,7 @@ def Xform "green_bridge" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -118,7 +118,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.008000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -129,7 +129,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.008000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -140,7 +140,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.024000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -151,7 +151,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.024000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -169,7 +169,7 @@ def Xform "green_bridge" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -180,7 +180,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.008000, -0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -191,7 +191,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.008000, 0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -202,7 +202,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.008000, -0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 
@@ -213,7 +213,7 @@ def Xform "green_bridge" (
         double radius = 0.004700
         double3 xformOp:translate = (0.008000, 0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0784, 0.6471, 0.2549)]
+        color3f[] primvars:displayColor = [(1.0000, 0.5700, 0.1500)]
         rel material:binding = </green_bridge/Looks>
     }
 

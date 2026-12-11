@@ -300,6 +300,7 @@ class ActionsCfg:
 @configclass
 class EventCfg:
     init_buffers = EventTerm(func=mdp.init_buffers, mode="startup")
+    disable_auto_exposure = EventTerm(func=mdp.disable_rtx_auto_exposure, mode="startup")
     reset_all = EventTerm(func=mdp.reset_scene_to_default, mode="reset")
     reset_layout = EventTerm(func=mdp.reset_layout, mode="reset")
 

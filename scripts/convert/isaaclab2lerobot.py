@@ -287,7 +287,7 @@ def convert_isaaclab_to_lerobot():
     parser.add_argument("--robot-type", default="so101_follower", choices=["so101_follower", "bi_so101_follower"])
     parser.add_argument("--fps", type=int, default=30)
     parser.add_argument("--hdf5", nargs="+", default=["./datasets/dataset.hdf5"])
-    parser.add_argument("--task", default="Pick up the yellow cube and place it in the target zone.")
+    parser.add_argument("--task", default="Pick up the coral orange cube and place it in the target zone.")
     parser.add_argument("--push-to-hub", action="store_true")
     parser.add_argument(
         "--allow-sim-units",

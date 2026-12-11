@@ -14,10 +14,10 @@ of the plate (min/max X) are rounded and are not the table edge.
 * image-left end (max X): x = 0.0763 m
 * lowest support face: z = 0.0300817 m
 
-On the real desk the base rests on the table top at the lowest support face.
 The simulated table top stays at the original task height (env z = 0), where
 all recorded teleop demos placed their objects, so recordings stay valid. That
-is 4.0 cm below the support face; the carpet and walls keep their measured
+is ``BASE_LIFT`` (4.0 cm) below the support face. On the real desk the base is
+raised by the same amount on a spacer. The carpet and walls keep their measured
 offsets from the table top.
 The table edge sits 2.5 mm outside the rear edge, on the carpet side (+Y).
 The table extends toward −Y. Along the edge, +X is front-camera image left
@@ -53,6 +53,9 @@ RECORDED_TABLE_TOP_Z = 0.0
 
 # PickPlaceMultiEnvCfg.__post_init__ pose. Do not move the robot to match the table.
 ROBOT_POS = (0.0, 0.0, 0.01)
+# Gap between the base support face and the table top. The real base is raised
+# by this much on a spacer. Must match base_lift_mm in correction_camera_raised.json.
+BASE_LIFT = ROBOT_POS[2] + BASE_SUPPORT_Z - RECORDED_TABLE_TOP_Z
 
 
 def table_layout(robot_pos: tuple[float, float, float] = ROBOT_POS) -> dict[str, tuple[float, float, float] | float]:

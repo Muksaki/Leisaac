@@ -24,7 +24,7 @@ def Xform "blue_step" (
         def Shader "Preview"
         {
             uniform token info:id = "UsdPreviewSurface"
-            color3f inputs:diffuseColor = (0.1373, 0.6863, 0.7451)
+            color3f inputs:diffuseColor = (0.2500, 0.6100, 0.5800)
             float inputs:roughness = 0.4
             float inputs:metallic = 0
             token outputs:surface
@@ -45,7 +45,7 @@ def Xform "blue_step" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -56,7 +56,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.016000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -67,7 +67,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.016000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -78,7 +78,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, -0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -89,7 +89,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, 0.008000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -107,7 +107,7 @@ def Xform "blue_step" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -118,7 +118,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, -0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -129,7 +129,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, 0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -140,7 +140,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.016000, -0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 
@@ -151,7 +151,7 @@ def Xform "blue_step" (
         double radius = 0.004700
         double3 xformOp:translate = (0.016000, 0.008000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.1373, 0.6863, 0.7451)]
+        color3f[] primvars:displayColor = [(0.2500, 0.6100, 0.5800)]
         rel material:binding = </blue_step/Looks>
     }
 

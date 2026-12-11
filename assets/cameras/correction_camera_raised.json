@@ -1,5 +1,5 @@
 {
-  "version": "bias_correction_v1_camera_updated",
+  "version": "bias_correction_v1_camera_updated_base_raised",
   "status": "frozen_candidate_for_new_holdout_validation",
   "method": "Latest purple model: elbow fixed -6.91 degrees; shoulder_pan/shoulder_lift/wrist_flex and ONE marker fitted on all 16 prior frames.",
   "formula": "q_urdf_rad = deg2rad(q_lerobot_deg + joint_offsets_deg)",
@@ -8,7 +8,7 @@
     "shoulder_lift": -4.211568620219837,
     "elbow_flex": -6.91,
     "wrist_flex": -1.184517716907948,
-    "wrist_roll": 0.0
+    "wrist_roll": -90.0
   },
   "marker_frame": "gripper_link",
   "marker_point_mm": [
@@ -51,19 +51,19 @@
       0.06464965719254705,
       -0.9950345712815504,
       0.07567445922784964,
-      57.432609666888986
+      60.46577063932189
     ],
     [
       -0.9404896452745785,
       -0.035402177757537984,
       0.3379732429369539,
-      118.6317011192418
+      132.1782432506679
     ],
     [
       -0.33361602023311726,
       -0.09302089961167335,
       -0.938108449636422,
-      432.5746979424747
+      394.9737164966825
     ],
     [
       0.0,
@@ -72,6 +72,7 @@
       1.0
     ]
   ],
+  "base_lift_mm": 40.0817,
   "motor_calibration_snapshot": {
     "shoulder_pan": {
       "id": 1,
@@ -124,15 +125,46 @@
   "prior_group_cv_rms_px": 7.924743599624469,
   "notes": [
     "Displayed prior held-out overlays used a separate fit per fold. This single deployment configuration instead uses ALL prior 16 frames; NEW captures must stay out of fitting.",
-    "wrist_roll offset is fixed to 0 by convention, not independently measured.",
+    "wrist_roll offset updated to -90.0 deg (verified by wrist-camera claw silhouette matching and direct hardware measurement).",
     "Do not move camera/base, refocus, change resolution, change marked point or gripper opening, or recalibrate servos before validation.",
     "Offsets are software-only compensation; no hardware calibration or URDF file altered.",
     "Camera extrinsics updated from new video. Joint offsets and marker point unchanged. Short video checks repeatability, not absolute calibration accuracy."
   ],
   "camera_update": {
-    "source": "/Users/iorisou0826/Documents/\u6807\u5b9a/\u65b0\u5e27.mov",
+    "source": "/Users/iorisou0826/Documents/标定/新帧.mov",
     "report": "/Users/iorisou0826/Documents/Codex/2026-12-10/he-l/outputs/joint_validation/camera_after_bump/report.json",
     "original_config_sha256": "2c083ce511df978c4778eb554e5d791cbe9eec422c7a63645ac2892812cf0711",
     "assumption": "Board/base relationship unchanged; only camera extrinsics updated."
+  },
+  "base_raise": {
+    "derived_from": "on-desk base calibration; original matrix kept in derived_from_T_camera_from_base_mm",
+    "derived_from_T_camera_from_base_mm": [
+      [
+        0.06464965719254705,
+        -0.9950345712815504,
+        0.07567445922784964,
+        57.432609666888986
+      ],
+      [
+        -0.9404896452745785,
+        -0.035402177757537984,
+        0.3379732429369539,
+        118.6317011192418
+      ],
+      [
+        -0.33361602023311726,
+        -0.09302089961167335,
+        -0.938108449636422,
+        432.5746979424747
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "base_lift_mm": 40.0817,
+    "description": "Robot base raised by base_lift_mm along base +Z on a spacer; the front camera stays fixed to the desk. T_camera_from_base_mm = original @ Trans(0, 0, base_lift_mm). wrist_roll offset updated from placeholder 0.0 to -90.0 deg; intrinsics, other joint offsets and motor calibration are unchanged."
   }
 }

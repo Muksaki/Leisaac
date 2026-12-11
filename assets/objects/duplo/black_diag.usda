@@ -24,7 +24,7 @@ def Xform "black_diag" (
         def Shader "Preview"
         {
             uniform token info:id = "UsdPreviewSurface"
-            color3f inputs:diffuseColor = (0.0980, 0.1176, 0.1373)
+            color3f inputs:diffuseColor = (0.0650, 0.0620, 0.0720)
             float inputs:roughness = 0.4
             float inputs:metallic = 0
             token outputs:surface
@@ -45,7 +45,7 @@ def Xform "black_diag" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -56,7 +56,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.016000, -0.016000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -67,7 +67,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (-0.016000, 0.000000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -78,7 +78,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, -0.016000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -89,7 +89,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, 0.000000, 0.021450)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -107,7 +107,7 @@ def Xform "black_diag" (
         float physics:staticFriction = 0.500
         float physics:dynamicFriction = 0.400
         float physics:restitution = 0
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -118,7 +118,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, 0.000000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -129,7 +129,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.000000, 0.016000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -140,7 +140,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.016000, 0.000000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 
@@ -151,7 +151,7 @@ def Xform "black_diag" (
         double radius = 0.004700
         double3 xformOp:translate = (0.016000, 0.016000, 0.040650)
         uniform token[] xformOpOrder = ["xformOp:translate"]
-        color3f[] primvars:displayColor = [(0.0980, 0.1176, 0.1373)]
+        color3f[] primvars:displayColor = [(0.0650, 0.0620, 0.0720)]
         rel material:binding = </black_diag/Looks>
     }
 

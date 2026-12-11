@@ -48,7 +48,7 @@ def _load_converter():
 
 def main() -> None:
     conv = _load_converter()
-    task = "Pick up the yellow cube and place it in the target zone."
+    task = "Pick up the coral orange cube and place it in the target zone."
     with tempfile.TemporaryDirectory() as tmp:
         hdf5 = Path(tmp) / "ppm.hdf5"
         _write_fake_demo(hdf5, task, shape=(640, 640, 3))
