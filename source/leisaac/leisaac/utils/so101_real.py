@@ -104,7 +104,6 @@ WRIST_CLIP = (0.005, 10.0)
 # The hand-eye fit used wrist_roll bias 0, so it absorbed Rz(bias) about gripper_link +Z.
 WRIST_HANDEYE_ROLL_CORRECTION_DEG = -JOINT_BIAS_DEG["wrist_roll"]
 
-FRONT_EXTRINSIC_NAME = "correction_camera_raised.json"
 WRIST_EXTRINSIC_NAME = "handeye.json"
 FRONT_POSE_KEY = "T_base_from_camera"
 WRIST_POSE_KEY = "T_gripper_from_wristcam"
@@ -386,32 +385,3 @@ def _mat_to_quat_wxyz(rotation: np.ndarray) -> tuple[float, float, float, float]
     quat = np.array([w, x, y, z], dtype=np.float64)
     quat /= np.linalg.norm(quat)
     return (float(quat[0]), float(quat[1]), float(quat[2]), float(quat[3]))
-
-
-def calibration_paths(directory: str | Path | None = None) -> tuple[Path, Path] | None:
-    """Return (front_json, wrist_json) if both files are present.
-
-    Optional lookup for lift-cube ``apply_real_cameras``. PickPlaceMulti does not
-    call this; it loads ``assets/cameras/correction_camera_raised.json`` directly.
-    Search order is ``directory``, ``SO101_REAL_CAMERA_DIR``, the
-    ``SO101_FRONT_EXTRINSIC`` / ``SO101_WRIST_EXTRINSIC`` pair, then ``/calibration``.
-    """
-    import os
-
-    candidates: list[Path] = []
-    if directory:
-        candidates.append(Path(directory))
-    env_dir = os.environ.get("SO101_REAL_CAMERA_DIR")
-    if env_dir:
-        candidates.append(Path(env_dir))
-    front_env = os.environ.get("SO101_FRONT_EXTRINSIC")
-    wrist_env = os.environ.get("SO101_WRIST_EXTRINSIC")
-    if front_env and wrist_env and Path(front_env).is_file() and Path(wrist_env).is_file():
-        return Path(front_env), Path(wrist_env)
-    candidates.append(Path("/calibration"))
-    for folder in candidates:
-        front = folder / FRONT_EXTRINSIC_NAME
-        wrist = folder / WRIST_EXTRINSIC_NAME
-        if front.is_file() and wrist.is_file():
-            return front, wrist
-    return None

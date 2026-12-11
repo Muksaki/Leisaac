@@ -117,10 +117,7 @@
       "range_max": 3267
     }
   },
-  "urdf_path": "outputs/base_pose/so101_new_calib.urdf",
   "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
-  "training_fit_source": "outputs/joint_validation/elbow_offset_validation/results.json",
-  "training_fit_source_sha256": "ba11c23a2b1133287525765d7bcdcd33ee6e8079a6202677fc507a3733b0df3c",
   "training_balanced_rms_px": 4.174103760512711,
   "prior_group_cv_rms_px": 7.924743599624469,
   "notes": [
@@ -131,8 +128,6 @@
     "Camera extrinsics updated from new video. Joint offsets and marker point unchanged. Short video checks repeatability, not absolute calibration accuracy."
   ],
   "camera_update": {
-    "source": "/Users/iorisou0826/Documents/标定/新帧.mov",
-    "report": "/Users/iorisou0826/Documents/Codex/2026-12-10/he-l/outputs/joint_validation/camera_after_bump/report.json",
     "original_config_sha256": "2c083ce511df978c4778eb554e5d791cbe9eec422c7a63645ac2892812cf0711",
     "assumption": "Board/base relationship unchanged; only camera extrinsics updated."
   },

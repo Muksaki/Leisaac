@@ -31,7 +31,6 @@ from leisaac.utils.so101_real import (
     WRIST_K,
     WRIST_POSE_KEY,
     WRIST_WIDTH,
-    calibration_paths,
     cube_spawn_pos,
     cube_xy_sample_range,
     load_pose_json,

@@ -108,6 +108,18 @@ python scripts/convert/isaaclab2lerobot.py \
 State replay restores the recorded table and object poses. It does not apply
 the new table height to older recordings.
 
+## Joint conversion
+
+Do not call `leisaac.utils.robot_utils.convert_leisaac_action_to_lerobot` or
+`convert_lerobot_action_to_leisaac`. They only rescale USD joint limits into
+LeRobot `[-100, 100]` / `[0, 100]` and omit the joint bias and the real servo
+ranges. `scripts/evaluation/policy_inference.py` and `service_policy_clients.py`
+still call them; do not use that entry for a policy trained in real units.
+
+Use `leisaac.utils.so101_real.sim_to_real` to map sim radians to LeRobot
+readings, and `real_to_sim` for the inverse. On the real robot, read and write
+LeRobot `use_degrees=False` values directly and do not call either pair.
+
 ## Domain randomisation
 
 `dr_level ∈ {none, basic, full}` (default `basic`), with per-feature overrides

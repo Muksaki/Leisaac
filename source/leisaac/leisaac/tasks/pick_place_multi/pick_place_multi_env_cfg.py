@@ -439,6 +439,9 @@ class PickPlaceMultiEnvCfg(ManagerBasedRLEnvCfg):
         self.sim.dt = 1.0 / 120.0
         self.decimation = 4  # 30 Hz control, matches LeRobot fps
         self.sim.render_interval = 4
+        # The camera annotator still holds the spawn frame until the next render.
+        # Render once after the reset events, before the reset observation is read.
+        self.rerender_on_reset = True
         self.episode_length_s = 30.0
         self.viewer.eye = FRONT_CAMERA_EYE
         self.viewer.lookat = (0.20, 0.0, 0.04)
