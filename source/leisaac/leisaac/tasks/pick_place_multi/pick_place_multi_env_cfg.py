@@ -28,6 +28,15 @@ from leisaac.assets.robots.lerobot import SO101_FOLLOWER_CFG
 from leisaac.devices.action_process import init_action_cfg, preprocess_device_action
 from leisaac.utils.constant import ASSETS_ROOT
 from leisaac.utils.domain_randomization import domain_randomization
+from leisaac.utils.so101_real import (
+    WRIST_CLIP,
+    WRIST_EXTRINSIC_NAME,
+    WRIST_HANDEYE_ROLL_CORRECTION_DEG,
+    WRIST_HEIGHT,
+    WRIST_K,
+    WRIST_WIDTH,
+    load_wrist_handeye_pose,
+)
 
 from . import mdp
 from .mdp.actions import DelayedJointPositionActionCfg, DelayedRelativeJointPositionActionCfg
@@ -37,8 +46,31 @@ from .object_set import (
     OBJECT_SET_DUPLO_DEFAULT,
     object_by_name,
 )
+from .front_camera import (
+    FRONT_CLIP,
+    FRONT_FISHEYE_CX,
+    FRONT_FISHEYE_CY,
+    FRONT_FISHEYE_FOCAL_CM,
+    FRONT_FISHEYE_H_APERTURE_CM,
+    FRONT_FISHEYE_MAX_FOV_DEG,
+    FRONT_FISHEYE_POLY,
+    FRONT_FISHEYE_V_APERTURE_CM,
+    FRONT_HEIGHT,
+    FRONT_WIDTH,
+    front_offset,
+)
+from .table_geom import table_layout
+
+_TABLE = table_layout()
+_FRONT_POS, _FRONT_ROT = front_offset()
+_WRIST_POS, _WRIST_ROT = load_wrist_handeye_pose(
+    Path(ASSETS_ROOT) / "cameras" / WRIST_EXTRINSIC_NAME, WRIST_HANDEYE_ROLL_CORRECTION_DEG
+)
 
 DUPLO_DIR = Path(ASSETS_ROOT) / "objects" / "duplo"
+# Local copy of NVIDIA Base Material Carpet_Charcoal (MDL + textures).
+_CARPET_MDL = Path(ASSETS_ROOT) / "materials" / "carpet" / "Carpet_Charcoal.mdl"
+_WALL_MDL = Path(ASSETS_ROOT) / "materials" / "wall" / "Wall_Plaster.mdl"
 # Closer to the table, looking back at the arm and the place zone.
 # OpenGL look-at from this eye to FRONT_CAMERA_TARGET is FRONT_CAMERA_ROT.
 FRONT_CAMERA_EYE = (-0.22, -0.55, 0.28)
@@ -94,22 +126,66 @@ def _duplo_cfg(name: str) -> RigidObjectCfg:
     )
 
 
+def _wall_cfg(name: str, pos_key: str, size_key: str) -> AssetBaseCfg:
+    return AssetBaseCfg(
+        prim_path="{ENV_REGEX_NS}/" + name,
+        spawn=sim_utils.CuboidCfg(
+            size=_TABLE[size_key],
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True, disable_gravity=True),
+            collision_props=sim_utils.CollisionPropertiesCfg(),
+            visual_material=sim_utils.MdlFileCfg(
+                mdl_path=str(_WALL_MDL),
+                project_uvw=True,
+                texture_scale=(2.0, 2.0),
+            ),
+        ),
+        init_state=AssetBaseCfg.InitialStateCfg(pos=_TABLE[pos_key]),
+    )
+
+
 @configclass
 class PickPlaceMultiSceneCfg(InteractiveSceneCfg):
-    """White table, four Duplo objects, visual place zone, SO101, front+wrist cameras."""
+    """White table, grey carpet, four perimeter walls, Duplo objects, place zone, SO101, cameras.
+
+    The robot pose is fixed. The table is sized from the real desk and the
+    SO101 clamp (see ``table_geom.py``).
+    """
 
     robot: ArticulationCfg = SO101_FOLLOWER_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
 
     table: RigidObjectCfg = RigidObjectCfg(
         prim_path="{ENV_REGEX_NS}/Table",
         spawn=sim_utils.CuboidCfg(
-            size=(0.80, 0.60, 0.04),
+            size=_TABLE["size"],
             rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True, disable_gravity=True),
             collision_props=sim_utils.CollisionPropertiesCfg(),
             visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.0, 1.0, 1.0), roughness=0.85, metallic=0.0),
         ),
-        init_state=RigidObjectCfg.InitialStateCfg(pos=(0.02, -0.10, -0.02)),
+        init_state=RigidObjectCfg.InitialStateCfg(pos=_TABLE["pos"]),
     )
+
+    # Static carpet. Not a RigidObject, so it stays out of recorded scene state.
+    ground: AssetBaseCfg = AssetBaseCfg(
+        prim_path="{ENV_REGEX_NS}/Ground",
+        spawn=sim_utils.CuboidCfg(
+            size=_TABLE["ground_size"],
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True, disable_gravity=True),
+            collision_props=sim_utils.CollisionPropertiesCfg(),
+            visual_material=sim_utils.MdlFileCfg(
+                mdl_path=str(_CARPET_MDL),
+                project_uvw=True,
+                texture_scale=(1.0, 1.0),
+            ),
+        ),
+        init_state=AssetBaseCfg.InitialStateCfg(pos=_TABLE["ground_pos"]),
+    )
+
+    # Carpet perimeter. Not RigidObjects, so the walls stay out of recorded state.
+    wall_px: AssetBaseCfg = _wall_cfg("WallPX", "wall_px_pos", "wall_x_size")
+    wall_nx: AssetBaseCfg = _wall_cfg("WallNX", "wall_nx_pos", "wall_x_size")
+    wall_py: AssetBaseCfg = _wall_cfg("WallPY", "wall_py_pos", "wall_y_size")
+    wall_ny: AssetBaseCfg = _wall_cfg("WallNY", "wall_ny_pos", "wall_y_size")
+    wall_desk: AssetBaseCfg = _wall_cfg("WallDesk", "wall_desk_pos", "wall_desk_size")
 
     zone: RigidObjectCfg = RigidObjectCfg(
         prim_path="{ENV_REGEX_NS}/zone",
@@ -154,41 +230,52 @@ class PickPlaceMultiSceneCfg(InteractiveSceneCfg):
     front: TiledCameraCfg = TiledCameraCfg(
         prim_path="{ENV_REGEX_NS}/Robot/base/front_camera",
         offset=TiledCameraCfg.OffsetCfg(
-            # Closer to the table, looking back at the arm. OpenGL wxyz.
-            pos=FRONT_CAMERA_EYE,
-            rot=FRONT_CAMERA_ROT,
-            convention="opengl",
+            # front_offset() already maps the official URDF base pose into this USD parent.
+            pos=_FRONT_POS,
+            rot=_FRONT_ROT,
+            convention="ros",
         ),
         data_types=["rgb"],
-        spawn=sim_utils.PinholeCameraCfg(
-            focal_length=20.0,
-            focus_distance=400.0,
-            horizontal_aperture=38.11,
-            clipping_range=(0.01, 50.0),
-            lock_camera=True,
+        spawn=sim_utils.FisheyeCameraCfg(
+            projection_type="fisheyePolynomial",
+            clipping_range=FRONT_CLIP,
+            focal_length=FRONT_FISHEYE_FOCAL_CM,
+            horizontal_aperture=FRONT_FISHEYE_H_APERTURE_CM,
+            vertical_aperture=FRONT_FISHEYE_V_APERTURE_CM,
+            fisheye_nominal_width=float(FRONT_WIDTH),
+            fisheye_nominal_height=float(FRONT_HEIGHT),
+            fisheye_optical_centre_x=FRONT_FISHEYE_CX,
+            fisheye_optical_centre_y=FRONT_FISHEYE_CY,
+            fisheye_max_fov=FRONT_FISHEYE_MAX_FOV_DEG,
+            fisheye_polynomial_a=FRONT_FISHEYE_POLY[0],
+            fisheye_polynomial_b=FRONT_FISHEYE_POLY[1],
+            fisheye_polynomial_c=FRONT_FISHEYE_POLY[2],
+            fisheye_polynomial_d=FRONT_FISHEYE_POLY[3],
+            fisheye_polynomial_e=FRONT_FISHEYE_POLY[4],
+            fisheye_polynomial_f=FRONT_FISHEYE_POLY[5],
         ),
-        width=640,
-        height=640,
+        width=FRONT_WIDTH,
+        height=FRONT_HEIGHT,
         update_period=1 / 30.0,
     )
 
     wrist: TiledCameraCfg = TiledCameraCfg(
         prim_path="{ENV_REGEX_NS}/Robot/gripper/wrist_camera",
         offset=TiledCameraCfg.OffsetCfg(
-            pos=(-0.001, 0.1, -0.04),
-            rot=(-0.404379, -0.912179, -0.0451242, 0.0486914),
-            convention="ros",
+            # Robot/gripper is the wrist_roll child and matches URDF gripper_link.
+            pos=_WRIST_POS,
+            rot=_WRIST_ROT,
+            convention="ros",  # OpenCV optical axes; IsaacLab converts to USD/OpenGL.
         ),
         data_types=["rgb"],
-        spawn=sim_utils.PinholeCameraCfg(
-            focal_length=36.5,
-            focus_distance=400.0,
-            horizontal_aperture=36.83,
-            clipping_range=(0.01, 50.0),
-            lock_camera=True,
+        spawn=sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
+            intrinsic_matrix=list(WRIST_K),
+            width=WRIST_WIDTH,
+            height=WRIST_HEIGHT,
+            clipping_range=WRIST_CLIP,
         ),
-        width=640,
-        height=640,
+        width=WRIST_WIDTH,
+        height=WRIST_HEIGHT,
         update_period=1 / 30.0,
     )
 
@@ -338,7 +425,7 @@ class PickPlaceMultiEnvCfg(ManagerBasedRLEnvCfg):
     require_rest_pose: bool = False
     rl_action_mode: str | None = None
     action_delay_max: int = 0
-    visual_image_size: tuple[int, int] | None = None  # (h, w), None keeps 640x640
+    visual_image_size: tuple[int, int] | None = None  # (h, w); None keeps each camera's calibrated size
     skip_layout_reset: bool = False
     dr_scale: float = 1.0
     reset_jitter: bool | None = None  # None: on for train banks, off for eval JSON

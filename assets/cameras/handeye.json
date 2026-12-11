@@ -1,0 +1,12 @@
+{
+  "source": "docs/相机标定与部署资料/wrist/handeye.json (pooled_refit)",
+  "parent_frame": "gripper_link",
+  "child_frame": "wrist_camera_optical_frame",
+  "camera_axis_convention": "OpenCV +X right +Y down +Z forward",
+  "T_gripper_from_wristcam_m": [
+    [0.2612604927866098, -0.8940229691833361, -0.36395863155242003, 0.05762069869517463],
+    [-0.9585612272647706, -0.19592401538936022, -0.20681913300845017, 0.014718069968087012],
+    [0.11359281884677094, 0.4029103011419812, -0.9081629593526278, -0.012089426973138445],
+    [0.0, 0.0, 0.0, 1.0]
+  ]
+}

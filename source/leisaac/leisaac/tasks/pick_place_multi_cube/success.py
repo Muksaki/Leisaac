@@ -34,10 +34,8 @@ from leisaac.tasks.pick_place_multi.mdp.common import (
 )
 from leisaac.tasks.pick_place_multi.mdp.observations import GRASP_OPEN_THRESH
 from leisaac.tasks.pick_place_multi.object_set import OBJECT_SET_DUPLO_DEFAULT
+from leisaac.tasks.pick_place_multi.table_geom import TABLE_HALF_HEIGHT as _TABLE_HALF_HEIGHT
 
-
-# Table cuboid is 4 cm thick and its root sits at the centre, so the top is 2 cm up.
-_TABLE_HALF_HEIGHT = 0.02
 _FACE_ON_TABLE = 0.01
 
 

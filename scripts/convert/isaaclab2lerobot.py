@@ -135,7 +135,9 @@ def preprocess_joint_pos(joint_pos: np.ndarray) -> np.ndarray:
     return joint_pos
 
 
-def process_single_arm_data(dataset: LeRobotDataset, task: str, demo_group: h5py.Group, demo_name: str) -> bool:
+def process_single_arm_data(
+    dataset: LeRobotDataset, task: str, demo_group: h5py.Group, demo_name: str, allow_sim_units: bool = False
+) -> bool:
     try:
         actions = np.array(demo_group['actions'])
         joint_pos = np.array(demo_group['obs/joint_pos'])
@@ -149,9 +151,15 @@ def process_single_arm_data(dataset: LeRobotDataset, task: str, demo_group: h5py
         print(f'Demo {demo_name} has less than 10 frames, skip it')
         return False
 
-    # preprocess actions and joint pos
-    actions = preprocess_joint_pos(actions)
-    joint_pos = preprocess_joint_pos(joint_pos)
+    # replay_states.py --output_hdf5 already writes real LeRobot readings (zero offsets, servo ranges, gripper percent).
+    if demo_group.attrs.get('joint_units') != 'lerobot_real':
+        if not allow_sim_units:
+            raise ValueError(
+                f'{demo_name}: joints are sim radians. Run scripts/pick_place_multi/replay_states.py --output_hdf5 '
+                'first to get real LeRobot readings, or pass --allow-sim-units for the approximate USD-limit map.'
+            )
+        actions = preprocess_joint_pos(actions)
+        joint_pos = preprocess_joint_pos(joint_pos)
 
     assert actions.shape[0] == joint_pos.shape[0] == front_images.shape[0] == wrist_images.shape[0]
     total_state_frames = actions.shape[0]
@@ -281,6 +289,11 @@ def convert_isaaclab_to_lerobot():
     parser.add_argument("--hdf5", nargs="+", default=["./datasets/dataset.hdf5"])
     parser.add_argument("--task", default="Pick up the yellow cube and place it in the target zone.")
     parser.add_argument("--push-to-hub", action="store_true")
+    parser.add_argument(
+        "--allow-sim-units",
+        action="store_true",
+        help="Accept single-arm demos still in sim radians and map them with the USD-limit approximation.",
+    )
     args, _unknown = parser.parse_known_args()
 
     repo_id = args.repo_id
@@ -322,7 +335,9 @@ def convert_isaaclab_to_lerobot():
                 if isinstance(episode_task, bytes):
                     episode_task = episode_task.decode("utf-8")
                 if robot_type == 'so101_follower':
-                    valid = process_single_arm_data(dataset, str(episode_task), demo_group, demo_name)
+                    valid = process_single_arm_data(
+                        dataset, str(episode_task), demo_group, demo_name, args.allow_sim_units
+                    )
                 elif robot_type == 'bi_so101_follower':
                     valid = process_bi_arm_data(dataset, str(episode_task), demo_group, demo_name)
 

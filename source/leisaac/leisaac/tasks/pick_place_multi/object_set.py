@@ -7,9 +7,11 @@ it directly.
 Robot-base frame
 ----------------
 Origin: SO101 ``base`` link.
-+z: up (table top is z = 0 in the env-local frame).
-+x: base-link forward. At ``shoulder_pan = 0`` the arm hangs along -y, not +x.
-+y: left.
++z: up. The table top is at env z = 0, the height used by recorded demos,
+4 cm below the base's lowest support face. See ``table_geom.py``.
+At ``shoulder_pan = 0`` the arm hangs along −y, and that direction is into
+the table. The table edge is the rear edge of the base (max y). +x runs
+along that edge, toward front-camera image left.
 
 Gripper / workspace parameters
 ------------------------------

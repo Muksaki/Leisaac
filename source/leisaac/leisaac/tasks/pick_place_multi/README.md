@@ -6,10 +6,30 @@ inside the 10×10 cm red-outlined target zone.
 
 ## Coordinate frame
 
-Robot-base frame: origin at the SO-101 `base` link, **+z up** (table top at
-z = 0 in the environment frame), **+x base-link forward** (at `shoulder_pan = 0`
-the arm hangs along **−y**), **+y left**. All layout JSON coordinates use this
-frame.
+Robot-base frame: origin at the SO-101 `base` link, **+z up**. At
+`shoulder_pan = 0` the arm hangs along **−y**, and that direction is into the
+table. The table edge follows the rear edge of the base (max y) and runs
+along **x**; **+x** is front-camera image left. The table top is aligned
+with the base's lowest support face (base-frame z = 0.03008 m).
+All layout JSON coordinates use this frame.
+
+The nominal front camera pose comes from `assets/cameras/correction_camera_updated.json`.
+`front_camera.py` inverts the calibration matrix and maps the official URDF
+`base_link` into the USD `Robot/base`, including the offset between their origins.
+Camera pose randomization, when enabled, is applied around this nominal pose.
+
+The wrist camera is a direct child of the fixed claw (`Robot/gripper`, the USD
+link corresponding to URDF `gripper_link`), not `Robot/jaw` or the tool frame.
+Its local pose is `T_gripper_from_wristcam_m` in `assets/cameras/handeye.json`,
+which maps OpenCV optical points into the fixed link. Translation is already
+in metres, and IsaacLab converts only the camera axes through `convention="ros"`.
+The fit assumed a `wrist_roll` zero offset of 0, but the real offset is −90°
+(`JOINT_BIAS_DEG` in `leisaac/utils/so101_real.py`). The configured pose is therefore
+`Rz(+90°) · T_gripper_from_wristcam_m` about `gripper_link` +Z, which matches the real
+claw silhouettes. The correction is derived from the bias, so changing one updates both.
+The camera renders a rectified pinhole view (`fx = fy = 530`, `cx = 320`,
+`cy = 240` pixels, near clip 5 mm). Rectify real wrist frames to this same
+matrix before comparing or using them with models trained on the simulated view.
 
 ## Task specification
 
@@ -18,7 +38,7 @@ frame.
 | Gym ID | `LeIsaac-SO101-PickPlaceMulti-Cube-v0` |
 | Control frequency | **30 Hz** (`sim.dt = 1/120`, `decimation = 4`) |
 | Episode length | 30 s (900 steps; configurable by wrapper/training script) |
-| Cameras | `front` + `wrist`, 640×640 RGB |
+| Cameras | `front`: 1280×720 fisheye RGB; `wrist`: 640×480 rectified RGB |
 | Public reward | Sparse terminal reward (`1.0` on success step, `0.0` otherwise) |
 | Privileged observations | `state` / `state_real` groups remain enabled for RL reward shaping |
 
@@ -81,6 +101,9 @@ python scripts/pick_place_multi/replay_states.py \
 python scripts/convert/isaaclab2lerobot.py \
     --hdf5 ./datasets/ppm_cube.hdf5 --repo-id local/so101_pick_place_cube --fps 30
 ```
+
+State replay restores the recorded table and object poses. It does not apply
+the new table height to older recordings.
 
 ## Domain randomisation
 

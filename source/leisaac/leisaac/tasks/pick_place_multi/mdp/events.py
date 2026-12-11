@@ -16,6 +16,7 @@ from isaaclab.managers import SceneEntityCfg
 import isaaclab.utils.math as math_utils
 
 from ..layout_sampler import Layout, resample_rigid_jitter
+from ..table_geom import TABLE_HALF_HEIGHT
 from ..object_set import (
     NUM_OBJECTS,
     OBJECT_NAMES,
@@ -37,8 +38,6 @@ from .common import (
 )
 
 _BANK_CACHE: dict[str, dict[str, np.ndarray]] = {}
-# Table cuboid is 4 cm thick and centred at its root, so the top sits +2 cm above root z.
-TABLE_HALF_HEIGHT = 0.02
 
 
 def table_top_z(env: ManagerBasedRLEnv, env_ids: torch.Tensor) -> torch.Tensor:

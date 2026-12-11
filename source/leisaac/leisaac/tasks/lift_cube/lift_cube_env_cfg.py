@@ -5,7 +5,7 @@ from typing import Any, Dict, List
 
 import isaaclab.sim as sim_utils
 from isaaclab.envs.mdp.recorders.recorders_cfg import ActionStateRecorderManagerCfg as RecordTerm
-from isaaclab.assets import ArticulationCfg, AssetBaseCfg
+from isaaclab.assets import ArticulationCfg, AssetBaseCfg, RigidObjectCfg
 from isaaclab.envs import ManagerBasedRLEnvCfg
 from isaaclab.managers import EventTermCfg as EventTerm
 from isaaclab.managers import ObservationGroupCfg as ObsGroup
@@ -17,22 +17,104 @@ from isaaclab.scene import InteractiveSceneCfg
 from isaaclab.utils import configclass
 
 from leisaac.assets.robots.lerobot import SO101_FOLLOWER_CFG
-from leisaac.assets.scenes.simple import TABLE_WITH_CUBE_CFG, TABLE_WITH_CUBE_USD_PATH
+from leisaac.assets.scenes.simple import TABLE_WITH_CUBE_USD_PATH
 from leisaac.devices.action_process import init_action_cfg, preprocess_device_action
-from leisaac.utils.general_assets import parse_usd_and_create_subassets
-from leisaac.utils.domain_randomization import randomize_object_uniform, randomize_camera_uniform, domain_randomization
+from leisaac.utils.domain_randomization import randomize_object_uniform, domain_randomization
+from leisaac.utils.so101_real import (
+    FRONT_CLIP,
+    FRONT_HEIGHT,
+    FRONT_K,
+    FRONT_POSE_KEY,
+    FRONT_WIDTH,
+    WRIST_CLIP,
+    WRIST_HEIGHT,
+    WRIST_K,
+    WRIST_POSE_KEY,
+    WRIST_WIDTH,
+    calibration_paths,
+    cube_spawn_pos,
+    cube_xy_sample_range,
+    load_pose_json,
+    table_layout,
+)
 from leisaac.enhance.envs.manager_based_rl_digital_twin_env_cfg import ManagerBasedRLDigitalTwinEnvCfg
 
+from pathlib import Path
+
 from . import mdp
+
+CUBE_USD_PATH = str(Path(TABLE_WITH_CUBE_USD_PATH).parent / "cube" / "cube.usd")
+
+
+def _table_cfg() -> RigidObjectCfg:
+    """White tabletop seated on the clamp. The robot pose is unchanged."""
+    layout = table_layout()
+    return RigidObjectCfg(
+        prim_path="{ENV_REGEX_NS}/Table",
+        spawn=sim_utils.CuboidCfg(
+            size=layout["size"],
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(kinematic_enabled=True, disable_gravity=True),
+            collision_props=sim_utils.CollisionPropertiesCfg(),
+            visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(0.96, 0.96, 0.96), roughness=0.4, metallic=0.0),
+        ),
+        init_state=RigidObjectCfg.InitialStateCfg(pos=layout["pos"]),
+    )
+
+
+def _ground_cfg() -> AssetBaseCfg:
+    layout = table_layout()
+    return AssetBaseCfg(
+        prim_path="/World/ground",
+        spawn=sim_utils.GroundPlaneCfg(color=(0.22, 0.22, 0.22), size=(20.0, 20.0)),
+        init_state=AssetBaseCfg.InitialStateCfg(pos=(0.0, 0.0, layout["ground_z"])),
+    )
+
+
+def _cube_cfg() -> RigidObjectCfg:
+    return RigidObjectCfg(
+        prim_path="{ENV_REGEX_NS}/Cube",
+        spawn=sim_utils.UsdFileCfg(
+            usd_path=CUBE_USD_PATH,
+            rigid_props=sim_utils.RigidBodyPropertiesCfg(),
+            mass_props=sim_utils.MassPropertiesCfg(mass=0.02),
+        ),
+        init_state=RigidObjectCfg.InitialStateCfg(pos=cube_spawn_pos()),
+    )
+
+
+def apply_real_cameras(scene, front_json: str, wrist_json: str) -> None:
+    """Parent real pinhole cameras to USD ``base`` and ``gripper``. Convention is ROS, no extra axis flip."""
+    front_pos, front_quat = load_pose_json(front_json, FRONT_POSE_KEY)
+    wrist_pos, wrist_quat = load_pose_json(wrist_json, WRIST_POSE_KEY)
+    _set_pinhole(scene.front, front_pos, front_quat, FRONT_K, FRONT_WIDTH, FRONT_HEIGHT, FRONT_CLIP)
+    _set_pinhole(scene.wrist, wrist_pos, wrist_quat, WRIST_K, WRIST_WIDTH, WRIST_HEIGHT, WRIST_CLIP)
+
+
+def _set_pinhole(camera, pos, quat, intrinsic, width: int, height: int, clipping) -> None:
+    camera.offset.pos = pos
+    camera.offset.rot = quat
+    camera.offset.convention = "ros"
+    camera.width = width
+    camera.height = height
+    camera.spawn = sim_utils.PinholeCameraCfg.from_intrinsic_matrix(
+        intrinsic_matrix=list(intrinsic),
+        width=width,
+        height=height,
+        clipping_range=clipping,
+    )
 
 
 @configclass
 class LiftCubeSceneCfg(InteractiveSceneCfg):
     """Scene configuration for the lift cube task."""
 
-    scene: AssetBaseCfg = TABLE_WITH_CUBE_CFG.replace(prim_path="{ENV_REGEX_NS}/Scene")
-
     robot: ArticulationCfg = SO101_FOLLOWER_CFG.replace(prim_path="{ENV_REGEX_NS}/Robot")
+
+    table: RigidObjectCfg = _table_cfg()
+
+    ground: AssetBaseCfg = _ground_cfg()
+
+    cube: RigidObjectCfg = _cube_cfg()
 
     ee_frame: FrameTransformerCfg = FrameTransformerCfg(
         prim_path="{ENV_REGEX_NS}/Robot/base",
@@ -57,6 +139,23 @@ class LiftCubeSceneCfg(InteractiveSceneCfg):
         width=640,
         height=480,
         update_period=1 / 30.0,  # 30FPS
+    )
+
+    # Replaced when real-camera JSON is found. Parent link in the USD is `gripper`, not `gripper_link`.
+    wrist: TiledCameraCfg = TiledCameraCfg(
+        prim_path="{ENV_REGEX_NS}/Robot/gripper/wrist_camera",
+        offset=TiledCameraCfg.OffsetCfg(pos=(0.0, 0.0, 0.0), rot=(1.0, 0.0, 0.0, 0.0), convention="ros"),
+        data_types=["rgb"],
+        spawn=sim_utils.PinholeCameraCfg(
+            focal_length=24.0,
+            focus_distance=400.0,
+            horizontal_aperture=20.0,
+            clipping_range=WRIST_CLIP,
+            lock_camera=True,
+        ),
+        width=WRIST_WIDTH,
+        height=WRIST_HEIGHT,
+        update_period=1 / 30.0,
     )
 
     light = AssetBaseCfg(

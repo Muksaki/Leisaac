@@ -9,25 +9,36 @@
 数据集
     --dataset_file PATH
         遥操录下来的 HDF5。每条 demo 要有 initial_state 和逐帧 states
-        （目标方块、干扰物、红框、机械臂关节和底座）。文件里的旧相机图像不会读入。
+        （目标方块、干扰物、红框、桌子、机械臂关节和底座）。文件里的旧相机图像不会读入。
+        录制的桌子位姿会被替换成当前任务的桌子（按真机桌面尺寸建模，桌面高度与录制时相同）。
     --select_episodes I [J ...]
         渲染哪些条。下标从 0 开始，对应 data/demo_0、demo_1。不写就按文件顺序全渲染。
     --video_file PATH
         输出的 mp4，画面是前置相机。给出这个参数后按 30 fps 写文件，不再按实时速度等待。
     --output_hdf5 PATH
         输出重渲染后的 HDF5，直接交给 scripts/convert/isaaclab2lerobot.py 转换。每条 demo
-        原样复制 initial_state、states、actions、attrs 和 obs 里的其它字段，只替换
-        obs/front（标定视角，主点裁剪后的标定分辨率）和 obs/wrist（JSON 里写了 wrist
-        时用标定位姿，否则用任务默认腕部相机）。第 t 帧图像是第 t 个动作执行前的场景
-        （第 0 帧为 initial_state，之后为 states[t-1]），与 obs/joint_pos、actions 逐帧对齐。
+        原样复制 initial_state、states、attrs 和 obs 里的其它字段，替换 obs/front 和
+        obs/wrist。第 t 帧图像是第 t 个动作执行前的场景（第 0 帧为 initial_state，之后为
+        states[t-1]），与 obs/joint_pos、actions 逐帧对齐。
         只支持 --mode state，不能与 --dataset_file 指向同一文件。
 
+关节换算
+    渲染始终使用录制的仿真关节角，手臂与物体的相对位置不变。写 --output_hdf5 时，
+    actions、obs/actions、obs/joint_pos、obs/joint_pos_target 用
+    leisaac.utils.so101_real.sim_to_real 换成真机 LeRobot 读数：手臂先扣除零位偏差，
+    再按真机舵机标定量程（range_min/range_max）换成 [-100, 100]；夹爪按仿真 [-10°, 100°]
+    线性对应真机 [21.402%, 97.470%]，只在 [0, 100] 截断。每条 demo 写入
+    attrs["joint_units"] = "lerobot_real" 和 attrs["joint_conversion"]，isaaclab2lerobot.py
+    见到后不再归一化。states、initial_state、obs/joint_pos_rel 与关节速度仍是仿真弧度。
+    --keep_sim_joints 保留原始仿真关节角。
+
 相机
+    默认使用任务里的真机标定相机：front 为 1280x720 鱼眼（外参与鱼眼内参来自
+    assets/cameras/correction_camera_updated.json，对应真机原始画面，不去畸变）；wrist
+    为 640x480 去畸变针孔（assets/cameras/handeye.json，K_new）。
     --calibration PATH
-        lerobot-rl-stu/calibration/camera.json。前置相机的位姿、内参和主点都从
-        这里读取，与 RL / 仿真评测使用同一份。不写时按 CALIBRATION_FILE、
-        /lerobot-rl-stu/calibration/camera.json 和仓库相对路径查找。
-        写出的视频是主点裁剪后的标定分辨率，再由播放器显示。
+        可选。lerobot-rl-stu/calibration/camera.json 格式的针孔相机，覆盖 front（以及写了
+        wrist 时的 wrist），用于额外视角增广。JSON 里 front 为 null 时仍用任务相机。
 
 容器内示例：
 
@@ -35,14 +46,12 @@
         --headless --enable_cameras --device cuda:0 \\
         --dataset_file ./datasets/ppm_cube_leader.hdf5 \\
         --select_episodes 0 \\
-        --calibration /lerobot-rl-stu/calibration/camera.json \\
         --video_file ./videos/ppm_cube/demo_0_rerender.mp4
 
     /isaac-sim/python.sh scripts/pick_place_multi/replay_states.py \\
         --headless --enable_cameras --device cuda:0 \\
         --dataset_file ./datasets/ppm_cube_leader.hdf5 \\
         --skip_failed \\
-        --calibration /lerobot-rl-stu/calibration/camera.json \\
         --output_hdf5 ./datasets/ppm_cube_rerendered.hdf5
 """
 
@@ -135,6 +144,22 @@ def load_episode_motion(path: str, episode_name: str) -> Any:
     return episode
 
 
+def pin_table(env: Any, state: dict[str, Any]) -> dict[str, Any]:
+    """Replace the recorded table pose in a batched state with the task's table.
+
+    The table is a static RigidObject, so recordings carry its pose and reset_to
+    would write it back. Older demos stored a smaller table; the current one has
+    the same top height but the measured desk footprint.
+    """
+    table = state.get("rigid_object", {}).get("table")
+    if table is None or "table" not in env.scene.rigid_objects:
+        return state
+    default = env.scene["table"].data.default_root_state[:1]
+    table["root_pose"] = default[:, :7].clone()
+    table["root_velocity"] = default[:, 7:].clone()
+    return state
+
+
 def state_num_frames(episode_data: Any) -> int:
     """Return number of frames stored under ``episode_data.data['states']``."""
     data = getattr(episode_data, "data", {})
@@ -155,10 +180,26 @@ def state_num_frames(episode_data: Any) -> int:
     return int(leaf.shape[0]) if leaf is not None else 0
 
 
-class RerenderedHDF5Writer:
-    """Copy demos from the source HDF5 and replace camera observations with re-rendered frames."""
+FIRST_FRAME_RENDERS = 8
+JOINT_VALUE_KEYS = ("actions", "obs/actions", "obs/joint_pos", "obs/joint_pos_target")
+JOINT_UNITS_ATTR = "joint_units"
+LEROBOT_REAL_UNITS = "lerobot_real"
 
-    def __init__(self, src_path: str, out_path: str, cameras: tuple[str, ...]) -> None:
+
+class RerenderedHDF5Writer:
+    """Copy demos from the source HDF5 and replace camera observations with re-rendered frames.
+
+    With ``joint_conversion`` set, joint-position datasets are written in real LeRobot units.
+    Scene states stay in sim joint space.
+    """
+
+    def __init__(
+        self,
+        src_path: str,
+        out_path: str,
+        cameras: tuple[str, ...],
+        joint_conversion: tuple[Any, dict[str, Any]] | None = None,
+    ) -> None:
         import h5py
 
         if Path(out_path).expanduser().resolve() == Path(src_path).expanduser().resolve():
@@ -166,6 +207,7 @@ class RerenderedHDF5Writer:
         Path(out_path).expanduser().parent.mkdir(parents=True, exist_ok=True)
         self.path = out_path
         self.cameras = cameras
+        self.joint_conversion = joint_conversion
         self.src = h5py.File(src_path, "r")
         self.out = h5py.File(out_path, "w")
         for key, value in self.src.attrs.items():
@@ -195,9 +237,27 @@ class RerenderedHDF5Writer:
             for key in src["obs"]:
                 if key not in self.cameras:
                     src.copy(src["obs"][key], obs, name=key)
+        if self.joint_conversion is not None:
+            self._convert_joints(episode_name, dst)
         self._name = episode_name
         self._frames = self.num_frames(episode_name)
         self.frames_written = 0
+
+    def _convert_joints(self, episode_name: str, dst: Any) -> None:
+        import json
+
+        convert, info = self.joint_conversion
+        if JOINT_UNITS_ATTR in dst.attrs:
+            raise ValueError(f"{episode_name}: joints are already in {dst.attrs[JOINT_UNITS_ATTR]!r} units")
+        for key in JOINT_VALUE_KEYS:
+            if key not in dst:
+                continue
+            values = dst[key][()]
+            if values.ndim != 2 or values.shape[1] != 6:
+                raise ValueError(f"{episode_name}/{key}: expected (T, 6), got {values.shape}")
+            dst[key][...] = convert(values.astype("float64")).astype(values.dtype)
+        dst.attrs[JOINT_UNITS_ATTR] = LEROBOT_REAL_UNITS
+        dst.attrs["joint_conversion"] = json.dumps(info)
 
     def write(self, index: int, images: dict[str, Any]) -> None:
         import numpy as np
@@ -292,10 +352,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "frame t showing the scene before action t. State mode only.",
     )
     source.add_argument(
+        "--keep_sim_joints",
+        action="store_true",
+        default=False,
+        help="Write sim joint radians to --output_hdf5 unchanged. By default joint positions and actions "
+        "are converted to real LeRobot readings (zero offsets, servo calibration ranges, gripper percent) "
+        "with so101_real.sim_to_real.",
+    )
+    source.add_argument(
         "--calibration",
         type=str,
         default="",
-        help="calibration/camera.json shared with RL and evaluation. Empty searches the default locations.",
+        help="Optional camera.json with pinhole cameras that replace the task's calibrated front/wrist. "
+        "Empty keeps the real-calibrated task cameras (front fisheye, wrist hand-eye).",
     )
     parser.add_argument(
         "--task",
@@ -358,37 +427,11 @@ def camera_rgb(env: Any, name: str, calib: Any | None = None) -> Any:
     return np.ascontiguousarray(cropped)
 
 
-def find_calibration_file(explicit: str) -> Path:
-    """Locate the shared camera file used by RL and evaluation."""
-    if explicit:
-        path = Path(explicit).expanduser()
-        if not path.is_file():
-            raise FileNotFoundError(f"Camera calibration file not found: {path}")
-        return path.resolve()
-    candidates: list[Path] = []
-    env_path = os.environ.get("CALIBRATION_FILE")
-    if env_path:
-        candidates.append(Path(env_path).expanduser())
-    candidates.append(Path("/lerobot-rl-stu/calibration/camera.json"))
-    for parent in [Path.cwd(), *Path.cwd().parents, *Path(__file__).resolve().parents]:
-        candidates.append(parent / "code_lerobto" / "lerobot-rl-stu" / "calibration" / "camera.json")
-        candidates.append(parent / "lerobot-rl-stu" / "calibration" / "camera.json")
-    seen: set[str] = set()
-    for candidate in candidates:
-        key = str(candidate)
-        if key in seen:
-            continue
-        seen.add(key)
-        if candidate.is_file():
-            return candidate.resolve()
-    raise FileNotFoundError(
-        "Camera calibration file not found. Pass --calibration or set CALIBRATION_FILE "
-        "to lerobot-rl-stu/calibration/camera.json."
-    )
-
-
-def load_shared_calibration(path: Path) -> Any:
+def load_shared_calibration(explicit: str) -> Any:
     """Import the starter loader so rerender applies the same pose, intrinsics, and crop."""
+    path = Path(explicit).expanduser().resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"Camera calibration file not found: {path}")
     src = path.parents[1] / "startcode-lerobot" / "src"
     if not (src / "starter" / "envs" / "calibration.py").is_file():
         raise FileNotFoundError(
@@ -465,6 +508,7 @@ def main() -> None:
 
     import leisaac  # noqa: F401
     from leisaac.utils.env_utils import dynamic_reset_gripper_effort_limit_sim, get_task_type
+    from leisaac.utils import so101_real
 
     if not os.path.exists(args_cli.dataset_file):
         raise FileNotFoundError(f"Dataset file not found: {args_cli.dataset_file}")
@@ -495,41 +539,58 @@ def main() -> None:
     env_cfg.terminations = {}
 
     if getattr(env_cfg.scene, "front", None) is None:
-        raise RuntimeError(f"{args_cli.task} has no front camera to calibrate")
-    calibration_path = find_calibration_file(args_cli.calibration)
-    calibration, apply_camera_calibration = load_shared_calibration(calibration_path)
-    apply_camera_calibration(env_cfg.scene.front, calibration.front)
+        raise RuntimeError(f"{args_cli.task} has no front camera")
     wrist_cfg = getattr(env_cfg.scene, "wrist", None)
-    if wrist_cfg is not None and calibration.wrist is not None:
-        apply_camera_calibration(wrist_cfg, calibration.wrist)
+    front_calib = wrist_calib = None
+    if args_cli.calibration:
+        calibration, apply_camera_calibration = load_shared_calibration(args_cli.calibration)
+        front_calib, wrist_calib = calibration.front, calibration.wrist
+        if front_calib is not None:
+            apply_camera_calibration(env_cfg.scene.front, front_calib)
+        if wrist_cfg is not None and wrist_calib is not None:
+            apply_camera_calibration(wrist_cfg, wrist_calib)
     if args_cli.video_file or args_cli.output_hdf5:
         env_cfg.scene.front.update_period = 0.0
         if wrist_cfg is not None:
             wrist_cfg.update_period = 0.0
-    camera_eye, camera_target = viewer_from_calibration(calibration.front)
-    env_cfg.viewer.eye = camera_eye
-    env_cfg.viewer.lookat = camera_target
+    if front_calib is not None:
+        env_cfg.viewer.eye, env_cfg.viewer.lookat = viewer_from_calibration(front_calib)
 
     env: ManagerBasedRLEnv = gym.make(args_cli.task, cfg=env_cfg).unwrapped
     env.reset()
     if "PickPlaceMulti" in str(args_cli.task):
-        SimulationContext.instance().set_camera_view(eye=camera_eye, target=camera_target)
+        SimulationContext.instance().set_camera_view(eye=env_cfg.viewer.eye, target=env_cfg.viewer.lookat)
 
     env_ids = torch.tensor([0], dtype=torch.long, device=env.device)
     video_fps = args_cli.step_hz if args_cli.step_hz > 0 else 30.0
     offline = bool(args_cli.video_file or args_cli.output_hdf5)
     limiter = None if offline else (RateLimiter(args_cli.step_hz) if args_cli.step_hz > 0 else None)
     video = open_video_writer(args_cli.video_file, video_fps) if args_cli.video_file else None
-    calib_by_camera = {"front": calibration.front, "wrist": calibration.wrist}
+    calib_by_camera = {"front": front_calib, "wrist": wrist_calib}
     writer = None
     if args_cli.output_hdf5:
         cameras = tuple(name for name in ("front", "wrist") if name in env.scene.sensors)
-        writer = RerenderedHDF5Writer(args_cli.dataset_file, args_cli.output_hdf5, cameras)
+        joint_conversion = None
+        if not args_cli.keep_sim_joints:
+            joint_names = tuple(env.scene["robot"].joint_names)
+            if joint_names != so101_real.JOINT_NAMES:
+                raise ValueError(f"robot joint order {joint_names} != {so101_real.JOINT_NAMES}")
+            info = {
+                "arm": "LeRobot RANGE_M100_100 of tick = mid + (q_urdf_deg - bias_deg) * 4095 / 360",
+                "bias_deg": dict(so101_real.JOINT_BIAS_DEG),
+                "motor_range_ticks": {k: list(v) for k, v in so101_real.MOTOR_RANGE_TICKS.items()},
+                "gripper_sim_deg": [math.degrees(so101_real.GRIPPER_SIM_CLOSED_RAD), math.degrees(so101_real.GRIPPER_SIM_OPEN_RAD)],
+                "gripper_real_percent": [so101_real.GRIPPER_REAL_CLOSED_PERCENT, so101_real.GRIPPER_REAL_OPEN_PERCENT],
+            }
+            joint_conversion = (so101_real.sim_to_real, info)
+            print(f"[ReplayStates] output joints in real LeRobot units: {info}", flush=True)
+        writer = RerenderedHDF5Writer(args_cli.dataset_file, args_cli.output_hdf5, cameras, joint_conversion)
     print(
         f"[ReplayStates] task={args_cli.task}  mode={args_cli.mode}  dr={'on' if args_cli.enable_dr else 'off'}  "
         f"episodes={len(indices)}/{len(episode_names)}  hz={args_cli.step_hz}  "
-        f"calibration={calibration_path}  front={calibration.front.width}x{calibration.front.height} "
-        f"cx={calibration.front.cx:.1f} cy={calibration.front.cy:.1f}",
+        f"calibration={args_cli.calibration or 'task cameras'}  "
+        f"front={env_cfg.scene.front.width}x{env_cfg.scene.front.height} "
+        f"({type(env_cfg.scene.front.spawn).__name__})",
         flush=True,
     )
 
@@ -550,9 +611,8 @@ def main() -> None:
                 if init_state is None:
                     print(f"[ReplayStates] skip {ep_name} (missing initial_state)", flush=True)
                     continue
-
                 env.reset_to(
-                    as_batched_state(init_state, first_only=True, device=env.device),
+                    pin_table(env, as_batched_state(init_state, first_only=True, device=env.device)),
                     env_ids,
                     seed=int(ep.seed) if ep.seed is not None else None,
                     is_relative=True,
@@ -586,12 +646,14 @@ def main() -> None:
                         if state_t is None:
                             break
                         env.scene.reset_to(
-                            as_batched_state(state_t, first_only=render_i == 0, device=env.device),
+                            pin_table(env, as_batched_state(state_t, first_only=render_i == 0, device=env.device)),
                             env_ids,
                             is_relative=True,
                         )
                         env.sim.forward()
-                        env.sim.render()
+                        # RTX accumulates across frames; the jump to initial_state leaves ghosts unless re-rendered.
+                        for _ in range(FIRST_FRAME_RENDERS if render_i == first else 1):
+                            env.sim.render()
                         env.scene.update(dt=env.step_dt)
                         if writer is not None and render_i < n_obs:
                             writer.write(
@@ -602,7 +664,7 @@ def main() -> None:
                             continue
                         step_i = render_i - 1
                         if video is not None:
-                            video.append_data(camera_rgb(env, "front", calibration.front))
+                            video.append_data(camera_rgb(env, "front", front_calib))
                         if offline and step_i % 100 == 0:
                             print(f"[ReplayStates] {ep_name} frame {step_i}/{n_frames}", flush=True)
                         if limiter is not None:

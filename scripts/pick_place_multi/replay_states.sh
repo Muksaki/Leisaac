@@ -5,16 +5,17 @@
 #   bash scripts/pick_place_multi/replay_states.sh
 #   DATASET=./datasets/ppm_cube_leader.hdf5 SELECT_EPISODES="0 1" bash scripts/pick_place_multi/replay_states.sh
 #   MODE=action bash scripts/pick_place_multi/replay_states.sh
+#   EXTRA_ARGS="--output_hdf5 ./datasets/ppm_cube_rerendered.hdf5" bash scripts/pick_place_multi/replay_states.sh
+#     Output joints are real LeRobot readings (zero offsets, servo ranges, gripper percent); add --keep_sim_joints to keep sim radians.
 set -euo pipefail
 
 ISAAC_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../" && pwd)"
-LEROBOT_RL="${LEROBOT_RL:-}"
-if [[ -z "${LEROBOT_RL}" && -d "${ISAAC_ROOT}/../code_lerobto/lerobot-rl-stu/calibration" ]]; then
-  LEROBOT_RL="$(cd "${ISAAC_ROOT}/../code_lerobto/lerobot-rl-stu" && pwd)"
-fi
+# Cameras default to the task's real-calibrated front fisheye and wrist hand-eye.
+# CALIBRATION=<lerobot-rl repo>/calibration/camera.json replaces them with pinhole views (augmentation).
 CALIBRATION="${CALIBRATION:-}"
-if [[ -z "${CALIBRATION}" && -n "${LEROBOT_RL}" ]]; then
-  CALIBRATION="${LEROBOT_RL}/calibration/camera.json"
+LEROBOT_RL="${LEROBOT_RL:-}"
+if [[ -n "${CALIBRATION}" && -z "${LEROBOT_RL}" ]]; then
+  LEROBOT_RL="$(cd "$(dirname "${CALIBRATION}")/.." && pwd)"
 fi
 IMAGE="${LEISAAC_IMAGE:-isaac-lab:4.5.0-v2.1.1-leisaac-v0.1.2-src}"
 TASK="${TASK:-LeIsaac-SO101-PickPlaceMulti-Cube-v0}"
@@ -50,7 +51,7 @@ fi
 
 echo "WebRTC client -> ${PUBLIC_IP}:49100"
 echo "Replay ${DATASET}  task=${TASK}  mode=${MODE}  DR=off  step_hz=${STEP_HZ}"
-echo "Calibration ${CALIBRATION:-<not found; pass CALIBRATION=...>}"
+echo "Cameras ${CALIBRATION:-task (front fisheye + wrist hand-eye)}"
 
 DRI_ARGS=()
 [[ -e "${DRI_CARD}" ]] && DRI_ARGS+=(--device "${DRI_CARD}")
